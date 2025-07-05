@@ -3,7 +3,7 @@ import {View,Text,StyleSheet, ScrollView}from 'react-native';
 import { TextInput } from 'react-native-paper';
 import { Searchbar } from 'react-native-paper';
 import DisplayTypeWidget from '../share/DisplayTypeWidget';
-import ProductGridViewWidget from './widget/ProductGridViewWidget';
+
 import ProductListViewWidget from './widget/ProductListViewWidget';
 
 
@@ -27,10 +27,7 @@ const [isGridEnabled,setIsGridEnabled]=useState(true);
 {isGridEnabled?(
     <ScrollView
     showsVerticalScrollIndicator={false}>
-     <ProductGridViewWidget/>
-    <ProductGridViewWidget/>
-    <ProductGridViewWidget/>
-    <ProductGridViewWidget/>
+    
     </ScrollView>)
     :
     <ScrollView

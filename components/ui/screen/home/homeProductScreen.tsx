@@ -3,10 +3,10 @@ import {View,Text,StyleSheet, ScrollView}from 'react-native';
 import { TextInput } from 'react-native-paper';
 import { Searchbar } from 'react-native-paper';
 import DisplayTypeWidget from '../share/DisplayTypeWidget';
-import ProductGridViewWidget from './widget/ProductGridViewWidget';
+
 import ProductListViewWidget from './widget/ProductListViewWidget';
 import { navigate } from 'expo-router/build/global-state/routing';
-import Apple from './widget/ProductGridViewWidget';
+
 import HomeProductGridScreen from './homeProductGridScreen';
 
 export default function homeProductScreen({navigation}:any){
@@ -31,13 +31,15 @@ const manageGridView=({state}:any)=>{
 {isGridEnabled?(
     <ScrollView
     showsVerticalScrollIndicator={false}>
+
    <HomeProductGridScreen/>
+
     </ScrollView>)
     :
     <ScrollView
     showsVerticalScrollIndicator={false}>
      <ProductListViewWidget navigation={navigation}/>
-      <ProductListViewWidget/>
+      <ProductListViewWidget navigation={navigation}/>
        <ProductListViewWidget/>
         <ProductListViewWidget/>
     
