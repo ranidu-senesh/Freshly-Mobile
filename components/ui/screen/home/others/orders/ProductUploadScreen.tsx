@@ -1,212 +1,319 @@
-import getBaseUrl from '@/constants/baseURL';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import React, { useState } from 'react';
+import { View, StyleSheet, Image, Alert, Text, ScrollView, Keyboard } from 'react-native';
+import { Button, TextInput } from 'react-native-paper';
 import axios from 'axios';
-import { useState } from 'react';
-import { View, StyleSheet, Image } from 'react-native';
-import { pickAndUploadImages } from './Upload';
-import { ScrollView } from 'react-native-gesture-handler';
-import { Button, TextInput } from 'react-native-paper'; 
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 interface Product {
-    name: string;
-    description: string;
-    displayPrice: string;
-    actualPrice: string;
-    qty: string;
-    brand: string;
-    images: string[];
+  name: string;
+  category: string; // Optional category field
+  description: string;
+  displayPrice: string;
+  actualPrice: string;
+  qty: string;
+  images: string[];
 }
 
 export default function ProductUploadScreen() {
-    const [product, setProduct] = useState<Product>({
-        name: '',
-        description: '',
-        displayPrice: '',
-        actualPrice: '',
-        qty: '',
-        brand: '',
-        images: [],
-    });
+  const [product, setProduct] = useState<Product>({
+    name: '',
+    category: '', // Initialize with empty string
+    description: '',
+    displayPrice: '',
+    actualPrice: '',
+    qty: '',
+    images: [],
+  });
+  const [currentImageUrl, setCurrentImageUrl] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-    const handleInputChange = (name: keyof Product, value: string) => {
-        setProduct(prev => ({...prev, [name]: value}));
-    };
+  const handleInputChange = (name: keyof Product, value: string) => {
+    setProduct(prev => ({ ...prev, [name]: value }));
+  };
 
-    const handleImageUpload = async () => {
-        const imageUrls = await pickAndUploadImages();
-        setProduct(prev => ({...prev, images: [...prev.images, ...imageUrls]}));
-    };
+  const addImageUrl = () => {
+    Keyboard.dismiss();
+    const url = currentImageUrl.trim();
+    
+    if (!url) {
+      Alert.alert('Error', 'Please enter an image URL');
+      return;
+    }
 
-    const removeImage = (index: number) => {
-        setProduct(prev => ({
-            ...prev,
-            images: prev.images.filter((_, i) => i !== index)
-        }));
-    };
+    // Basic URL validation
+    if (!url.startsWith('http://') && !url.startsWith('https://')) {
+      Alert.alert('Error', 'Image URL must start with http:// or https://');
+      return;
+    }
 
-    const handleSubmit = async () => {
-        try {
-            const token = await AsyncStorage.getItem('token');
-            const response = await axios.post(
-                `${getBaseUrl()}product/upload`,
-                {...product},
-                {
-                    headers: {
-                        Authorization: `Bearer ${token}`,
-                    }
-                }
-            );
+    setProduct(prev => ({
+      ...prev,
+      images: [...prev.images, url]
+    }));
+    setCurrentImageUrl('');
+  };
 
-            if (response.data.success) {
-                alert('Product added successfully');
-                setProduct({
-                    name: '',
-                    description: '',
-                    displayPrice: '',
-                    actualPrice: '',
-                    qty: '',
-                    brand: '',
-                    images: [],
-                });
-            } else {
-                alert('Product failed to upload');
-            }
-        } catch (error) {
-            console.log(error);
-            alert('Error uploading product');
+  const removeImage = (index: number) => {
+    setProduct(prev => ({
+      ...prev,
+      images: prev.images.filter((_, i) => i !== index)
+    }));
+  };
+
+  const handleSubmit = async () => {
+    Keyboard.dismiss();
+    
+    // Validate required fields
+    if (!product.name || !product.description || !product.qty) {
+      Alert.alert('Error', 'Please fill all required fields');
+      return;
+    }
+
+    if (product.images.length === 0) {
+      Alert.alert('Error', 'Please add at least one image URL');
+      return;
+    }
+
+    try {
+      setIsSubmitting(true);
+      const token = await AsyncStorage.getItem('token');
+
+      if (!token) {
+        Alert.alert('Error', 'Please login first');
+        return;
+      }
+
+      // Prepare data in exact format your backend expects
+      const productData = {
+        name: product.name,
+        category: product.category, // Include category if needed
+        description: product.description,
+        displayPrice: Number(product.displayPrice),
+        actualPrice: Number(product.actualPrice),
+        images: product.images,
+        qty: product.qty.trim()
+      };
+
+      const response = await axios.post(
+        'http://localhost:3001/api/v1/Products/upload',
+        productData,
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+            'Content-Type': 'application/json',
+          },
+          timeout: 10000,
         }
-    };
+      );
 
-    return (
-        <ScrollView contentContainerStyle={styles.container}>
-            <TextInput
-                label="Product Name"
-                mode="outlined"
-                value={product.name}
-                onChangeText={text => handleInputChange('name', text)}
-                style={styles.input}
-            />
+      if (response.status === 200 || response.status === 201) {
+        Alert.alert('Success', 'Product uploaded successfully!');
+        // Reset form
+        setProduct({
+          name: '',
+          category: '', // Reset category
+          description: '',
+          displayPrice: '',
+          actualPrice: '',
+          qty: '',
+          images: [],
+        });
+        setCurrentImageUrl('');
+      } else {
+        throw new Error(response.data.message || 'Upload failed');
+      }
+    } catch (error: any) {
+      console.error('Upload error:', error);
+      Alert.alert(
+        'Error',
+        error.response?.data?.message || error.message || 'Failed to upload product'
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
 
-            <TextInput
-                label="Description"
-                mode="outlined"
-                value={product.description}
-                onChangeText={text => handleInputChange('description', text)}
-                multiline
-                numberOfLines={4}
-                style={styles.input}
-            />
+  return (
+    <View style={{ flex: 1 }}>
+      <ScrollView contentContainerStyle={[styles.container, { flexGrow: 1 }]} keyboardShouldPersistTaps="handled">
+        <Text style={styles.header}>Upload New Product</Text>
 
-            <View style={styles.row}>
-                <TextInput
-                    label="Display Price"
-                    mode="outlined"
-                    value={product.displayPrice}
-                    onChangeText={text => handleInputChange('displayPrice', text)}
-                    style={[styles.input, styles.halfInput]}
-                    keyboardType="numeric"
-                />
-                <TextInput
-                    label="Actual Price"
-                    mode="outlined"
-                    value={product.actualPrice}
-                    onChangeText={text => handleInputChange('actualPrice', text)}
-                    style={[styles.input, styles.halfInput]}
-                    keyboardType="numeric"
-                />
-            </View>
+        <TextInput
+          label="Product Name *"
+          mode="outlined"
+          value={product.name}
+          onChangeText={text => handleInputChange('name', text)}
+          style={styles.input}
+        />
+         <TextInput
+          label="Product Category *"
+          mode="outlined"
+          value={product.category}
+          onChangeText={text => handleInputChange('category', text)}
+          style={styles.input}
+        />
 
-            <TextInput
-                label="Quantity"
-                mode="outlined"
-                value={product.qty}
-                onChangeText={text => handleInputChange('qty', text)}
-                style={styles.input}
-                keyboardType="numeric"
-            />
+        <TextInput
+          label="Description *"
+          mode="outlined"
+          value={product.description}
+          onChangeText={text => handleInputChange('description', text)}
+          multiline
+          numberOfLines={4}
+          style={styles.input}
+        />
 
-            <TextInput
-                label="Brand"
-                mode="outlined"
-                value={product.brand}
-                onChangeText={text => handleInputChange('brand', text)}
-                style={styles.input}
-            />
+        <View style={styles.priceRow}>
+          <TextInput
+            label="Display Price *"
+            mode="outlined"
+            value={product.displayPrice}
+            onChangeText={text => handleInputChange('displayPrice', text)}
+            style={[styles.input, styles.priceInput]}
+            keyboardType="decimal-pad"
+          />
+          <TextInput
+            label="Actual Price *"
+            mode="outlined"
+            value={product.actualPrice}
+            onChangeText={text => handleInputChange('actualPrice', text)}
+            style={[styles.input, styles.priceInput]}
+            keyboardType="decimal-pad"
+          />
+        </View>
 
-            <View style={styles.imagesContainer}>
-                {product.images.map((image, index) => (
-                    <View key={index} style={styles.imageContainer}>
-                        <Image 
-                            source={{ uri: image }} 
-                            style={styles.imagePreview} 
-                        />
-                        <Button 
-                            mode="outlined"
-                            onPress={() => removeImage(index)}
-                            style={styles.removeButton}
-                        >
-                            Remove
-                        </Button>
-                    </View>
-                ))}
-                
+        <TextInput
+          label="Quantity *"
+          mode="outlined"
+          value={product.qty}
+          onChangeText={text => handleInputChange('qty', text)}
+          style={styles.input}
+          keyboardType="numeric"
+        />
+
+        <View style={styles.imagesSection}>
+          <Text style={styles.sectionTitle}>Product Images (Enter Web URLs)</Text>
+          
+          {/* URL Input Field */}
+          <TextInput
+            label="Image URL"
+            mode="outlined"
+            value={currentImageUrl}
+            onChangeText={setCurrentImageUrl}
+            style={styles.input}
+            placeholder="https://example.com/image.jpg"
+            keyboardType="url"
+            autoCapitalize="none"
+            onSubmitEditing={addImageUrl}
+            right={
+              <TextInput.Icon 
+                icon="plus" 
+                onPress={addImageUrl}
+                disabled={!currentImageUrl.trim()}
+              />
+            }
+          />
+
+          {/* Image Previews */}
+          {product.images.map((image, index) => (
+            <View key={index} style={styles.imageContainer}>
+              <Image 
+                source={{ uri: image }} 
+                style={styles.imagePreview}
+                onError={() => {
+                  Alert.alert('Error', `Couldn't load image from URL:\n${image}`);
+                  removeImage(index);
+                }}
+              />
+              <View style={styles.imageDetails}>
+                <Text style={styles.imageUrl} numberOfLines={1} ellipsizeMode="tail">
+                  {image}
+                </Text>
                 <Button 
-                    mode="contained"
-                    onPress={handleImageUpload}
-                    style={styles.addButton}
+                  mode="text"
+                  onPress={() => removeImage(index)}
+                  style={styles.removeButton}
+                  textColor="#ff4444"
+                  icon="delete"
                 >
-                    Upload Images
+                  Remove
                 </Button>
+              </View>
             </View>
+          ))}
+        </View>
 
-            <Button 
-                mode="contained"
-                onPress={handleSubmit}
-                style={styles.submitButton}
-            >
-                Submit Product
-            </Button>
-        </ScrollView>
-    );
+        <Button 
+          mode="contained"
+          onPress={handleSubmit}
+          style={styles.submitButton}
+          loading={isSubmitting}
+          disabled={isSubmitting || product.images.length === 0}
+        >
+          {isSubmitting ? 'Uploading...' : 'Upload Product'}
+        </Button>
+      </ScrollView>
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({
-    container: {
-        padding: 16,
-    },
-    input: {
-        marginBottom: 16,
-    },
-    halfInput: {
-        flex: 1,
-    },
-    row: {
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        gap: 16,
-    },
-    imagesContainer: {
-        marginBottom: 16,
-    },
-    imageContainer: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        marginBottom: 8,
-        gap: 8,
-    },
-    imagePreview: {
-        width: 100,
-        height: 100,
-        borderRadius: 4,
-    },
-    removeButton: {
-        height: 40,
-        justifyContent: 'center',
-    },
-    addButton: {
-        marginTop: 8,
-    },
-    submitButton: {
-        marginTop: 24,
-    },
+  container: {
+    padding: 16,
+    paddingBottom: 32,
+  },
+  header: {
+    fontSize: 22,
+    fontWeight: 'bold',
+    marginBottom: 16,
+    textAlign: 'center',
+  },
+  input: {
+    marginBottom: 16,
+    backgroundColor: 'white',
+  },
+  priceRow: {
+    flexDirection: 'row',
+    gap: 16,
+  },
+  priceInput: {
+    flex: 1,
+  },
+  imagesSection: {
+    marginBottom: 24,
+  },
+  sectionTitle: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    marginBottom: 8,
+  },
+  imageContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 12,
+    backgroundColor: '#f5f5f5',
+    borderRadius: 8,
+    padding: 8,
+  },
+  imagePreview: {
+    width: 80,
+    height: 80,
+    borderRadius: 4,
+  },
+  imageDetails: {
+    flex: 1,
+    marginLeft: 8,
+  },
+  imageUrl: {
+    fontSize: 12,
+    color: '#666',
+    marginBottom: 4,
+  },
+  removeButton: {
+    alignSelf: 'flex-start',
+  },
+  submitButton: {
+    marginTop: 16,
+    paddingVertical: 8,
+  },
 });

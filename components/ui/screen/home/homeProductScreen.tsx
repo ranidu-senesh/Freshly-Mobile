@@ -6,7 +6,8 @@ import DisplayTypeWidget from '../share/DisplayTypeWidget';
 import ProductGridViewWidget from './widget/ProductGridViewWidget';
 import ProductListViewWidget from './widget/ProductListViewWidget';
 import { navigate } from 'expo-router/build/global-state/routing';
-
+import Apple from './widget/ProductGridViewWidget';
+import HomeProductGridScreen from './homeProductGridScreen';
 
 export default function homeProductScreen({navigation}:any){
 const [searchQuery,setSearchQuery]= useState('');
@@ -30,10 +31,7 @@ const manageGridView=({state}:any)=>{
 {isGridEnabled?(
     <ScrollView
     showsVerticalScrollIndicator={false}>
-     <ProductGridViewWidget navigation={navigation}/>
-    <ProductGridViewWidget/>
-    <ProductGridViewWidget/>
-    <ProductGridViewWidget/>
+   <HomeProductGridScreen/>
     </ScrollView>)
     :
     <ScrollView

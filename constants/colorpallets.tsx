@@ -7,7 +7,10 @@ export const COLORS={
     Lgreen:'#075B5E',
     orange:'#FF7601',
     black:'#000000',
-    primary:'darkgreen'
+    primary:'darkgreen',
+    white:'#fff',
+    lightGray:'#819A91',
+    dark:'#000',
 
 }as const;
 

@@ -5,21 +5,27 @@ import { COLORS } from '@/constants/colorpallets';
 import ReviewWidget from './home/widget/ReviewWidget';
 
 export default function ProductDetailsScreen({ navigation, route }: any) {
-  // Example product data (replace with real data or get from route.params)
-  const product = {
-    id: 999,
-    name: 'Organic Rainbow Bell Peppers',
-    price: 600,
-    description:
-      'Sweet, crunchy, and packed with vitamins, these bell peppers are grown without synthetic pesticides or GMOs. Perfect for salads, stir-fries, or fresh snacking!',
-    images: [
-      { uri: 'https://d-art.ppstatic.pl/kadry/k/r/1/66/bc/633d4602e18e8_o_large.jpg' },
-      { uri: 'https://th.bing.com/th/id/R.326dfff69b2ff9dab04d91401d649478?rik=ne%2bRsUx9QqWCcA&riu=http%3a%2f%2f4.bp.blogspot.com%2f-dD6X5Wp9-n4%2fVcxo9jIfOHI%2fAAAAAAAAANI%2fc2iFC9yKkdU%2fs1600%2fpeperone_2.jpg&ehk=Xj4BC51Y1cJ1syf9%2fOTYNGV6cGKLaUe%2b1iBxzTQ0xLI%3d&risl=&pid=ImgRaw&r=0' },
-      { uri: 'https://img1.daumcdn.net/thumb/R800x0/?scode=mtistory2&fname=https:%2F%2Fblog.kakaocdn.net%2Fdn%2FtsREB%2FbtsEYQcvJmh%2FNqDt0oYzZPqmbdqCD5L9o1%2Fimg.png' },
-    ],
-  };
+  // Get product from navigation params
+  const product = route?.params?.product;
+  if (!product) {
+    return (
+      <View style={styles.container}>
+        <Text>No product data found.</Text>
+      </View>
+    );
+  }
 
-  const [primaryImage, setPrimaryImage] = useState(product.images[0].uri);
+  // Support both string[] and object[] for images
+  let images: string[] = [];
+  if (Array.isArray(product.images)) {
+    if (typeof product.images[0] === 'string') {
+      images = product.images as string[];
+    } else if (typeof product.images[0] === 'object' && product.images[0] !== null) {
+      images = (product.images as any[]).map(img => img.url || img.uri || '');
+    }
+  }
+
+  const [primaryImage, setPrimaryImage] = useState(images[0] || '');
 
   // Add to Cart handler
   const handleAddToCart = () => {
@@ -31,7 +37,7 @@ export default function ProductDetailsScreen({ navigation, route }: any) {
   const handleBuyNow = () => {
     navigation.navigate('CheckoutScreen', {
       selectedItems: [{ ...product, image: primaryImage, quantity: 1 }],
-      total: product.price,
+      total: product.displayPrice || product.price || 0,
     });
   };
 
@@ -44,13 +50,13 @@ export default function ProductDetailsScreen({ navigation, route }: any) {
             <Image source={{ uri: primaryImage }} style={styles.image} resizeMode={'contain'} />
           </View>
           <View style={styles.productImageList}>
-            {product.images.map((item, index) => (
+            {images.map((img, index) => (
               <TouchableOpacity
-                onPress={() => setPrimaryImage(item.uri)}
+                onPress={() => setPrimaryImage(img)}
                 key={index}
                 style={{ width: 80, height: 60, borderWidth: 1, borderRadius: 5, marginHorizontal: 4 }}
               >
-                <Image source={{ uri: item.uri }} style={styles.displayimage} resizeMode={'contain'} />
+                <Image source={{ uri: img }} style={styles.displayimage} resizeMode={'contain'} />
               </TouchableOpacity>
             ))}
           </View>
@@ -63,8 +69,10 @@ export default function ProductDetailsScreen({ navigation, route }: any) {
           </Text>
           <Text style={{ marginTop: 10 }}>Description: {product.description}</Text>
           <Text style={{ color: COLORS.orange, fontWeight: 'bold', fontSize: 15, marginTop: 10 }}>
-            LKR. {product.price.toFixed(2)}
+            LKR. {(product.displayPrice || product.price || 0).toFixed(2)}
           </Text>
+          <Text style={{ marginTop: 5 }}>Category: {product.category}</Text>
+          <Text style={{ marginTop: 5 }}>Qty: {product.qty}</Text>
         </View>
 
         {/* Action Buttons */}
