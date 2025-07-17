@@ -18,6 +18,8 @@ import BulkBuyingScreen from '@/components/ui/screen/homescreen/BulkBuyingScreen
 import BiddingDetailsScreen from '@/components/ui/screen/homescreen/BiddingDetailsScreen';
 import MeetOurFarmersScreen from '@/components/ui/screen/homescreen/MeetOurFarmersScreen';
 import TopDealsScreen from '@/components/ui/screen/homescreen/TopDealsScreen';
+import CustomerCare from '@/components/ui/screen/home/others/orders/CustomerCare';
+import UserProfile from '@/components/ui/screen/home/others/UserProfile';
 
 
 
@@ -104,7 +106,16 @@ return(
         options={{title:'Top deals'}}
         component={TopDealsScreen}/>
 
+          <stack.Screen name={'Ccare'}
+        options={{title:'Customer Care'}}
+        component={CustomerCare}/>
 
+         <stack.Screen name={'Profile'}
+        options={{title:'Profile information'}}
+        component={UserProfile}/>
+
+      
+     
         
 
     </stack.Navigator>

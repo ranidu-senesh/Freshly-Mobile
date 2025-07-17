@@ -2,7 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { View, FlatList, StyleSheet, Image, Text, TouchableOpacity, ActivityIndicator, RefreshControl } from 'react-native';
 import axios from 'axios';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useRoute } from '@react-navigation/native';
+import { RadioButton } from 'react-native-paper';
 
 interface Product {
   name: string;
@@ -16,9 +17,11 @@ interface Product {
 
 export default function HomeProductGridScreen() {
   const navigation = useNavigation();
+  const route = useRoute();
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [selectedCategory, setSelectedCategory] = useState<string>('fruits');
 
   const fetchProducts = async () => {
     setLoading(true);
@@ -42,6 +45,13 @@ export default function HomeProductGridScreen() {
   useEffect(() => {
     fetchProducts();
   }, []);
+
+  // Set selectedCategory from navigation param on mount
+  useEffect(() => {
+    if (route && route.params && (route.params as any).selectedCategory) {
+      setSelectedCategory((route.params as any).selectedCategory);
+    }
+  }, [route && route.params]);
 
   const onRefresh = () => {
     setRefreshing(true);
@@ -78,6 +88,11 @@ export default function HomeProductGridScreen() {
     );
   };
 
+  // Filter products by selected category
+  const filteredProducts = products.filter(
+    (product) => product.category?.toLowerCase() === selectedCategory
+  );
+
   if (loading) {
     return (
       <View style={styles.centered}>
@@ -87,15 +102,31 @@ export default function HomeProductGridScreen() {
   }
 
   return (
-    <FlatList
-      data={products}
-      keyExtractor={(_, idx) => idx.toString()}
-      renderItem={renderItem}
-      numColumns={2}
-      contentContainerStyle={styles.list}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
-      ListEmptyComponent={<Text style={styles.empty}>No products found.</Text>}
-    />
+    <View style={{ flex: 1 }}>
+      {/* Category Selector */}
+      <View style={{ padding: 12, backgroundColor: '#fff' }}>
+        <Text style={{ fontWeight: 'bold', marginBottom: 4 }}>Select Category</Text>
+        <RadioButton.Group
+          onValueChange={value => setSelectedCategory(value)}
+          value={selectedCategory}
+        >
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+            <RadioButton.Item label="Fruits" value="fruits" style={{ flex: 1 }} labelStyle={{ fontSize: 14 }} />
+            <RadioButton.Item label="Vegetable" value="vegetable" style={{ flex: 1 }} labelStyle={{ fontSize: 14 }} />
+            <RadioButton.Item label="Sri Lankan Tea" value="sri lankan tea" style={{ flex: 1 }} labelStyle={{ fontSize: 14 }} />
+          </View>
+        </RadioButton.Group>
+      </View>
+      <FlatList
+        data={filteredProducts}
+        keyExtractor={(_, idx) => idx.toString()}
+        renderItem={renderItem}
+        numColumns={2}
+        contentContainerStyle={styles.list}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+        ListEmptyComponent={<Text style={styles.empty}>No products found.</Text>}
+      />
+    </View>
   );
 }
 

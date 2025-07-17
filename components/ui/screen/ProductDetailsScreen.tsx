@@ -1,16 +1,20 @@
 import { useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, Image, TouchableOpacity, Alert } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, Image, TouchableOpacity } from 'react-native';
 import { Icon } from 'react-native-paper';
 import { COLORS } from '@/constants/colorpallets';
 import ReviewWidget from './home/widget/ReviewWidget';
 
+import axios from 'axios';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+
 export default function ProductDetailsScreen({ navigation, route }: any) {
-  // Get product from navigation params
+
   const product = route?.params?.product;
   if (!product) {
     return (
       <View style={styles.container}>
         <Text>No product data found.</Text>
+        
       </View>
     );
   }
@@ -27,10 +31,42 @@ export default function ProductDetailsScreen({ navigation, route }: any) {
 
   const [primaryImage, setPrimaryImage] = useState(images[0] || '');
 
-  // Add to Cart handler
-  const handleAddToCart = () => {
-    navigation.navigate('HomeCartScreen', { addedProduct: { ...product, image: primaryImage, quantity: 1 } });
-    Alert.alert('Added to Cart', 'This product has been added to your cart.');
+  // Add to Cart handler (calls backend, supports feedback)
+  const handleAddToCart = async () => {
+    try {
+      // Debug: print all AsyncStorage keys/values and userId
+      const keys = await AsyncStorage.getAllKeys();
+      const all = await AsyncStorage.multiGet(keys);
+      console.log('All AsyncStorage keys/values:', all);
+      let userId = await AsyncStorage.getItem('userId');
+      if (!userId) {
+        // Try to extract userId from user object if present
+        const userStr = await AsyncStorage.getItem('user');
+        if (userStr) {
+          try {
+            const userObj = JSON.parse(userStr);
+            userId = userObj._id || userObj.id || userObj.userId || null;
+            if (userId) {
+              console.log('Recovered userId from user object:', userId);
+            }
+          } catch (e) {
+            console.log('Failed to parse user object:', e);
+          }
+        }
+      }
+      if (!userId) {
+        console.log('Error: You must be logged in to add to cart.');
+        return;
+      }
+      await axios.post('http://localhost:3001/api/v1/addcart/addtocart', {
+        userId,
+        productId: product._id,
+        quantity: 1,
+      });
+      console.log('Success: Product added to cart!');
+    } catch (error: any) {
+      console.log('Error:', error?.response?.data?.message || 'Failed to add to cart');
+    }
   };
 
   // Buy Now handler
@@ -77,12 +113,13 @@ export default function ProductDetailsScreen({ navigation, route }: any) {
 
         {/* Action Buttons */}
         <View style={{ marginTop: 20, flexDirection: 'row', justifyContent: 'flex-end' }}>
-          <TouchableOpacity
-            style={{ ...styles.btn, backgroundColor: COLORS.orange, marginRight: 5 }}
-            onPress={handleAddToCart}
-          >
-            <Icon size={20} source={'cart'} color={COLORS.black} />
-          </TouchableOpacity>
+         <TouchableOpacity
+  style={{ ...styles.btn, backgroundColor: COLORS.orange, marginRight: 5 }}
+  onPress={handleAddToCart}
+>
+  <Icon size={20} source={'cart'} color={COLORS.black} />
+</TouchableOpacity>
+
           <TouchableOpacity
             style={{ ...styles.btn, backgroundColor: COLORS.green }}
             onPress={handleBuyNow}

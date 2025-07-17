@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { View, StyleSheet, Image, Alert, Text, ScrollView, Keyboard } from 'react-native';
-import { Button, TextInput } from 'react-native-paper';
+import { Button, TextInput, RadioButton } from 'react-native-paper';
 import axios from 'axios';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
@@ -26,6 +26,7 @@ export default function ProductUploadScreen() {
   });
   const [currentImageUrl, setCurrentImageUrl] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [selectedCategory, setSelectedCategory] = useState('fruits');
 
   const handleInputChange = (name: keyof Product, value: string) => {
     setProduct(prev => ({ ...prev, [name]: value }));
@@ -133,11 +134,15 @@ export default function ProductUploadScreen() {
     }
   };
 
+  // Update product.category when selectedCategory changes
+  React.useEffect(() => {
+    setProduct(prev => ({ ...prev, category: selectedCategory }));
+  }, [selectedCategory]);
+
   return (
     <View style={{ flex: 1 }}>
       <ScrollView contentContainerStyle={[styles.container, { flexGrow: 1 }]} keyboardShouldPersistTaps="handled">
         <Text style={styles.header}>Upload New Product</Text>
-
         <TextInput
           label="Product Name *"
           mode="outlined"
@@ -145,13 +150,18 @@ export default function ProductUploadScreen() {
           onChangeText={text => handleInputChange('name', text)}
           style={styles.input}
         />
-         <TextInput
-          label="Product Category *"
-          mode="outlined"
-          value={product.category}
-          onChangeText={text => handleInputChange('category', text)}
-          style={styles.input}
-        />
+        {/* Category Radio Buttons */}
+        <Text style={{ marginBottom: 4, fontWeight: 'bold' }}>Product Category *</Text>
+        <RadioButton.Group
+          onValueChange={value => setSelectedCategory(value)}
+          value={selectedCategory}
+        >
+          <View style={styles.radioRow}>
+            <RadioButton.Item label="Fruits" value="fruits" style={styles.radioItem} labelStyle={styles.radioLabel} />
+            <RadioButton.Item label="Vegetable" value="vegetable" style={styles.radioItem} labelStyle={styles.radioLabel} />
+            <RadioButton.Item label="Sri Lankan Tea" value="sri lankan tea" style={styles.radioItem} labelStyle={styles.radioLabel} />
+          </View>
+        </RadioButton.Group>
 
         <TextInput
           label="Description *"
@@ -315,5 +325,22 @@ const styles = StyleSheet.create({
   submitButton: {
     marginTop: 16,
     paddingVertical: 8,
+  },
+  radioRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: 16,
+    alignItems: 'center',
+  },
+  radioItem: {
+    flex: 1,
+    marginRight: 4,
+    marginLeft: 0,
+    paddingVertical: 0,
+    paddingHorizontal: 0,
+  },
+  radioLabel: {
+    fontSize: 14,
+    flexWrap: 'wrap',
   },
 });

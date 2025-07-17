@@ -1,4 +1,3 @@
-
 import React from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Image, Linking, Dimensions } from 'react-native';
 import { MaterialIcons, FontAwesome, Ionicons } from '@expo/vector-icons';
@@ -41,9 +40,8 @@ const HomeScreen = ({ navigation }: any) => {
   const categories = [
     { id: 1, name: 'Fresh Vegetables', icon: 'leaf', image: 'https://images.unsplash.com/photo-1598170845058-32b9d6a5da37?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=80' },
     { id: 2, name: 'Organic Fruits', icon: 'apple', image: 'https://images.unsplash.com/photo-1568702846914-96b305d2aaeb?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=80' },
-    { id: 3, name: 'Farm Dairy', icon: 'cup', image: 'https://images.unsplash.com/photo-1550583724-b2692b85b150?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=80' },
     { id: 4, name: 'Sri Lankan Tea', icon: 'coffee', image: 'https://images.unsplash.com/photo-1515694346937-94d85e41e6f0?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=80' },
-    { id: 5, name: 'Organic Spices', icon: 'spoon', image: 'https://images.unsplash.com/photo-1601493700631-2b16ec4b4716?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=80' },
+    
   ];
 
   // Featured products
@@ -169,22 +167,24 @@ const HomeScreen = ({ navigation }: any) => {
       {/* Categories Section */}
       <Text style={styles.sectionTitle}>Shop by Category</Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.horizontalScroll}>
-        {categories.map(category => (
-          <TouchableOpacity 
-            key={category.id} 
-            style={styles.categoryCard}
-            onPress={() => navigation.navigate('Category', { categoryId: category.id })}
-          >
-            <Image source={{ uri: category.image }} style={styles.categoryImage} />
-            <View style={styles.categoryOverlay}>
-
-              {/* <MaterialIcons name={category.icon} size={24} color="#fff" /> */}
-
-              <Text style={styles.categoryText}>{category.name}</Text>
-            </View>
-
-          </TouchableOpacity>
-        ))}
+        {categories.map(category => {
+          let categoryValue = '';
+          if (category.id === 1) categoryValue = 'vegetable';
+          else if (category.id === 2) categoryValue = 'fruits';
+          else if (category.id === 4) categoryValue = 'sri lankan tea';
+          return (
+            <TouchableOpacity 
+              key={category.id} 
+              style={styles.categoryCard}
+              onPress={() => navigation.navigate('Products', { selectedCategory: categoryValue })}
+            >
+              <Image source={{ uri: category.image }} style={styles.categoryImage} />
+              <View style={styles.categoryOverlay}>
+                <Text style={styles.categoryText}>{category.name}</Text>
+              </View>
+            </TouchableOpacity>
+          );
+        })}
       </ScrollView>
 
       {/* Featured Farmers */}

@@ -53,7 +53,10 @@ const handleLogin = async () => {
             await AsyncStorage.setItem('token', response.data.token);
             await AsyncStorage.setItem('user', JSON.stringify(response.data.user));
             await AsyncStorage.setItem('userRole', response.data.user.primaryRole);
-
+            // Store userId for cart and other features
+            if (response.data.user._id || response.data.user.id) {
+                await AsyncStorage.setItem('userId', response.data.user._id || response.data.user.id);
+            }
             // Navigate based on role
             if (response.data.user.primaryRole === 'seller') {
                 navigation.navigate('ProductUpload');
