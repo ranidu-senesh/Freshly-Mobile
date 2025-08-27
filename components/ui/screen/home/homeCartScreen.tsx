@@ -18,11 +18,11 @@ import type { RootStackParamList } from '@/app/(tabs)/navigashion/stack-navigati
 const HomeCartScreen = () => {
   const navigation = useNavigation<StackNavigationProp<RootStackParamList>>();
   const [userId, setUserId] = useState<string | null>(null);
+  const [role, setRole] = useState<string | null>(null); // Add role state
   const [cartItems, setCartItems] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Fetch userId and cart on mount
   useEffect(() => {
     const fetchUserIdAndCart = async () => {
       setLoading(true);
@@ -30,21 +30,29 @@ const HomeCartScreen = () => {
 
       try {
         let _id = await AsyncStorage.getItem('userId');
+        let _role = null;
         if (!_id) {
           const userStr = await AsyncStorage.getItem('user');
           if (userStr) {
             const userObj = JSON.parse(userStr);
             _id = userObj._id || userObj.id || userObj.userId || null;
+            _role = userObj.primaryRole || null;
+          }
+        } else {
+          const userStr = await AsyncStorage.getItem('user');
+          if (userStr) {
+            const userObj = JSON.parse(userStr);
+            _role = userObj.primaryRole || null;
           }
         }
 
-        if (!_id) {
-          setError('User not logged in.');
+        setUserId(_id);
+        setRole(_role);
+
+        if (_role === 'seller') {
           setLoading(false);
           return;
         }
-
-        setUserId(_id);
 
         const res = await axios.get(`http://localhost:3001/api/v1/addcart/getcart/${_id}`);
         setCartItems(Array.isArray(res.data.cart) ? res.data.cart : []);
@@ -59,51 +67,29 @@ const HomeCartScreen = () => {
     fetchUserIdAndCart();
   }, []);
 
-  // Update cart quantity in backend and refresh
-  const updateCartItem = async (productId: string, newQuantity: number) => {
-    if (!userId) return;
-    if (newQuantity < 1) return; // prevent invalid quantity
-
-    setError(null);
-    setLoading(true);
-
-    try {
-      await axios.post('http://localhost:3001/api/v1/addcart/addtocart', {
-        userId,
-        productId,
-        quantity: newQuantity,
-      });
-      // Refresh cart
-      const res = await axios.get(`http://localhost:3001/api/v1/addcart/getcart/${userId}`);
-      setCartItems(Array.isArray(res.data.cart) ? res.data.cart : []);
-    } catch {
-      setError('Failed to update cart');
-    } finally {
-      setLoading(false);
-    }
+  // UI-only handlers for +, -, and delete
+  const handleIncrease = (productId: string) => {
+    setCartItems(items =>
+      items.map(item =>
+        item.productId._id === productId
+          ? { ...item, quantity: item.quantity + 1 }
+          : item
+      )
+    );
   };
 
-  // Delete item from cart
-  const deleteCartItem = async (productId: string) => {
-    if (!userId) return;
+  const handleDecrease = (productId: string) => {
+    setCartItems(items =>
+      items.map(item =>
+        item.productId._id === productId && item.quantity > 1
+          ? { ...item, quantity: item.quantity - 1 }
+          : item
+      )
+    );
+  };
 
-    setError(null);
-    setLoading(true);
-
-    try {
-      await axios.post('http://localhost:3001/api/v1/addcart/addtocart', {
-        userId,
-        productId,
-        quantity: 0,
-      });
-      // Refresh cart
-      const res = await axios.get(`http://localhost:3001/api/v1/addcart/getcart/${userId}`);
-      setCartItems(Array.isArray(res.data.cart) ? res.data.cart : []);
-    } catch {
-      setError('Failed to delete item');
-    } finally {
-      setLoading(false);
-    }
+  const handleDelete = (productId: string) => {
+    setCartItems(items => items.filter(item => item.productId._id !== productId));
   };
 
   if (loading) {
@@ -111,6 +97,17 @@ const HomeCartScreen = () => {
       <View style={styles.center}>
         <ActivityIndicator size="large" color="#2e7d32" />
         <Text>Loading...</Text>
+      </View>
+    );
+  }
+
+  // Prevent sellers from accessing the cart
+  if (role === 'seller') {
+    return (
+      <View style={styles.center}>
+        <Text style={{ color: '#e91e63', fontWeight: 'bold', fontSize: 16 }}>
+          Sellers cannot access the cart section.
+        </Text>
       </View>
     );
   }
@@ -137,7 +134,6 @@ const HomeCartScreen = () => {
         const product = item.productId;
         if (!product) return null;
 
-        // Image URL safety check
         let imageUri = '';
         if (product.images && product.images.length > 0) {
           const firstImage = product.images[0];
@@ -167,7 +163,7 @@ const HomeCartScreen = () => {
                   style={styles.qtyBtn}
                   onPress={e => {
                     e.stopPropagation();
-                    updateCartItem(product._id, item.quantity - 1);
+                    handleDecrease(product._id);
                   }}
                   disabled={item.quantity <= 1}
                 >
@@ -178,7 +174,7 @@ const HomeCartScreen = () => {
                   style={styles.qtyBtn}
                   onPress={e => {
                     e.stopPropagation();
-                    updateCartItem(product._id, item.quantity + 1);
+                    handleIncrease(product._id);
                   }}
                 >
                   <Text style={styles.qtyBtnText}>+</Text>
@@ -187,7 +183,7 @@ const HomeCartScreen = () => {
                   style={styles.deleteBtn}
                   onPress={e => {
                     e.stopPropagation();
-                    deleteCartItem(product._id);
+                    handleDelete(product._id);
                   }}
                 >
                   <Text style={styles.deleteBtnText}>Delete</Text>

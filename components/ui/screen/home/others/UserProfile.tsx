@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, ActivityIndicator, Image, SafeAreaView, ScrollView } from 'react-native';
+import { View, Text, StyleSheet, ActivityIndicator, Image, SafeAreaView, ScrollView, Dimensions } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import axios from 'axios';
-import { LinearGradient } from 'expo-linear-gradient'; // Install expo-linear-gradient
+import { LinearGradient } from 'expo-linear-gradient';
+import { BarChart } from 'react-native-chart-kit';
 
 export default function UserProfile() {
     const [profile, setProfile] = useState<any>(null);
@@ -51,6 +52,27 @@ export default function UserProfile() {
         );
     }
 
+    // Sample bar chart data (you can replace it with dynamic data later)
+    const chartData = {
+        labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May'],
+        datasets: [
+            {
+                data: [8000, 6500, 9000, 7000, 7500],
+            },
+        ],
+    };
+
+    const chartConfig = {
+        backgroundGradientFrom: '#e8f5e9',
+        backgroundGradientTo: '#a5d6a7',
+        color: (opacity = 1) => `rgba(46, 125, 50, ${opacity})`,
+        barPercentage: 0.6,
+        decimalPlaces: 0,
+        style: {
+            borderRadius: 16,
+        },
+    };
+
     return (
         <SafeAreaView style={styles.safeArea}>
             <LinearGradient
@@ -75,6 +97,23 @@ export default function UserProfile() {
                         <Text style={styles.role}>{profile.primaryRole}</Text>
                     </View>
                 </View>
+
+                {/* Chart Section: Only show if user is a seller */}
+                {profile.primaryRole === 'seller' && (
+                    <>
+                        <Text style={styles.chartTitle}>Monthly Bid Activity</Text>
+                        <BarChart
+                            data={chartData}
+                            width={Dimensions.get('window').width - 40}
+                            height={250}
+                            yAxisLabel="Rs. "
+                            yAxisSuffix=""
+                            chartConfig={chartConfig}
+                            verticalLabelRotation={10}
+                            style={styles.chart}
+                        />
+                    </>
+                )}
             </ScrollView>
         </SafeAreaView>
     );
@@ -159,5 +198,16 @@ const styles = StyleSheet.create({
     errorText: {
         fontSize: 18,
         color: 'red',
+    },
+    chartTitle: {
+        fontSize: 18,
+        fontWeight: 'bold',
+        color: '#2e7d32',
+        marginTop: 30,
+        marginBottom: 10,
+    },
+    chart: {
+        borderRadius: 16,
+        marginBottom: 30,
     },
 });

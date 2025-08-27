@@ -22,7 +22,7 @@ export default function HomeMenuScreen({ navigation }: any) {
     <View style={styles.container}>
       <Menu.Item leadingIcon="shopping" onPress={() => navigation.navigate('MyOrder')} title="My Orders" />
       <Menu.Item leadingIcon="cog" onPress={() => {}} title="Settings" />
-      <Menu.Item leadingIcon="ticket-percent" onPress={() => {}} title="Vouchers" />
+      
       <Menu.Item leadingIcon="bell" onPress={() => {}} title="Notifications" />
       <Menu.Item leadingIcon="account" onPress={profile} title="Profile" />
       <Menu.Item leadingIcon="headset" onPress={Ccare} title="Customer Care" />

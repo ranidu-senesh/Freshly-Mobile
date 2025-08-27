@@ -1,23 +1,24 @@
 import React, { useState } from 'react';
-import { View, StyleSheet, Image, Alert, Text, ScrollView, Keyboard } from 'react-native';
+import { View, StyleSheet, Image, Alert, Text, ScrollView, Keyboard, TouchableOpacity } from 'react-native';
 import { Button, TextInput, RadioButton } from 'react-native-paper';
 import axios from 'axios';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 interface Product {
   name: string;
-  category: string; // Optional category field
+  category: string;
   description: string;
   displayPrice: string;
   actualPrice: string;
   qty: string;
   images: string[];
+  isTop?: boolean;
 }
 
 export default function ProductUploadScreen() {
   const [product, setProduct] = useState<Product>({
     name: '',
-    category: '', // Initialize with empty string
+    category: '',
     description: '',
     displayPrice: '',
     actualPrice: '',
@@ -41,7 +42,6 @@ export default function ProductUploadScreen() {
       return;
     }
 
-    // Basic URL validation
     if (!url.startsWith('http://') && !url.startsWith('https://')) {
       Alert.alert('Error', 'Image URL must start with http:// or https://');
       return;
@@ -64,7 +64,6 @@ export default function ProductUploadScreen() {
   const handleSubmit = async () => {
     Keyboard.dismiss();
     
-    // Validate required fields
     if (!product.name || !product.description || !product.qty) {
       Alert.alert('Error', 'Please fill all required fields');
       return;
@@ -84,15 +83,15 @@ export default function ProductUploadScreen() {
         return;
       }
 
-      // Prepare data in exact format your backend expects
       const productData = {
         name: product.name,
-        category: product.category, // Include category if needed
+        category: product.category,
         description: product.description,
         displayPrice: Number(product.displayPrice),
         actualPrice: Number(product.actualPrice),
         images: product.images,
-        qty: product.qty.trim()
+        qty: Number(product.qty.trim()),
+        isTop: product.isTop // Will be undefined if not set
       };
 
       const response = await axios.post(
@@ -109,10 +108,9 @@ export default function ProductUploadScreen() {
 
       if (response.status === 200 || response.status === 201) {
         Alert.alert('Success', 'Product uploaded successfully!');
-        // Reset form
         setProduct({
           name: '',
-          category: '', // Reset category
+          category: '',
           description: '',
           displayPrice: '',
           actualPrice: '',
@@ -134,15 +132,15 @@ export default function ProductUploadScreen() {
     }
   };
 
-  // Update product.category when selectedCategory changes
   React.useEffect(() => {
     setProduct(prev => ({ ...prev, category: selectedCategory }));
-  }, [selectedCategory]);
+  }, [selectedCategory]); 
 
   return (
     <View style={{ flex: 1 }}>
       <ScrollView contentContainerStyle={[styles.container, { flexGrow: 1 }]} keyboardShouldPersistTaps="handled">
         <Text style={styles.header}>Upload New Product</Text>
+        
         <TextInput
           label="Product Name *"
           mode="outlined"
@@ -150,7 +148,7 @@ export default function ProductUploadScreen() {
           onChangeText={text => handleInputChange('name', text)}
           style={styles.input}
         />
-        {/* Category Radio Buttons */}
+        
         <Text style={{ marginBottom: 4, fontWeight: 'bold' }}>Product Category *</Text>
         <RadioButton.Group
           onValueChange={value => setSelectedCategory(value)}
@@ -204,7 +202,6 @@ export default function ProductUploadScreen() {
         <View style={styles.imagesSection}>
           <Text style={styles.sectionTitle}>Product Images (Enter Web URLs)</Text>
           
-          {/* URL Input Field */}
           <TextInput
             label="Image URL"
             mode="outlined"
@@ -224,7 +221,6 @@ export default function ProductUploadScreen() {
             }
           />
 
-          {/* Image Previews */}
           {product.images.map((image, index) => (
             <View key={index} style={styles.imageContainer}>
               <Image 
@@ -252,6 +248,33 @@ export default function ProductUploadScreen() {
             </View>
           ))}
         </View>
+
+        {/* Top Deal Toggle Buttons */}
+  <View style={styles.toggleContainer}>
+  <Text style={styles.toggleLabel}>Top Deal Product</Text>
+  <View style={styles.toggleButtonContainer}>
+    <TouchableOpacity
+      style={[
+        styles.toggleButton,
+        product.isTop === false && styles.toggleButtonActive,
+        { borderTopRightRadius: 0, borderBottomRightRadius: 0 }
+      ]}
+      onPress={() => setProduct(prev => ({ ...prev, isTop: false }))}
+    >
+      <Text style={product.isTop === false ? styles.toggleButtonTextActive : styles.toggleButtonText}>No</Text>
+    </TouchableOpacity>
+    <TouchableOpacity
+      style={[
+        styles.toggleButton,
+        product.isTop === true && styles.toggleButtonActive,
+        { borderTopLeftRadius: 0, borderBottomLeftRadius: 0 }
+      ]}
+      onPress={() => setProduct(prev => ({ ...prev, isTop: true }))}
+    >
+      <Text style={product.isTop === true ? styles.toggleButtonTextActive : styles.toggleButtonText}>Yes</Text>
+    </TouchableOpacity>
+  </View>
+</View>
 
         <Button 
           mode="contained"
@@ -342,5 +365,37 @@ const styles = StyleSheet.create({
   radioLabel: {
     fontSize: 14,
     flexWrap: 'wrap',
+  },
+  toggleContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 16,
+    paddingHorizontal: 8,
+  },
+  toggleLabel: {
+    fontSize: 16,
+    marginRight: 8,
+  },
+  toggleButtonContainer: {
+    flexDirection: 'row',
+    borderRadius: 8,
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: '#6200ee',
+  },
+  toggleButton: {
+    paddingVertical: 8,
+    paddingHorizontal: 16,
+    backgroundColor: 'white',
+  },
+  toggleButtonActive: {
+    backgroundColor: '#6200ee',
+  },
+  toggleButtonText: {
+    color: '#6200ee',
+  },
+  toggleButtonTextActive: {
+    color: 'white',
   },
 });

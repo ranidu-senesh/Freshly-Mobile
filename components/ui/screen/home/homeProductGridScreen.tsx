@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { View, FlatList, StyleSheet, Image, Text, TouchableOpacity, ActivityIndicator, RefreshControl } from 'react-native';
+import { View, FlatList, StyleSheet, Image, Text, TouchableOpacity, ActivityIndicator, RefreshControl, TextInput, Alert } from 'react-native';
 import axios from 'axios';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { RadioButton } from 'react-native-paper';
+import { Ionicons } from '@expo/vector-icons';
 
 interface Product {
   name: string;
@@ -22,6 +23,8 @@ export default function HomeProductGridScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<string>('fruits');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [bookmarks, setBookmarks] = useState<Product[]>([]);
 
   const fetchProducts = async () => {
     setLoading(true);
@@ -53,9 +56,34 @@ export default function HomeProductGridScreen() {
     }
   }, [route && route.params]);
 
+  // Load bookmarks from AsyncStorage on mount
+  useEffect(() => {
+    const loadBookmarks = async () => {
+      const stored = await AsyncStorage.getItem('bookmarkedProducts');
+      if (stored) setBookmarks(JSON.parse(stored));
+    };
+    loadBookmarks();
+  }, []);
+
   const onRefresh = () => {
     setRefreshing(true);
     fetchProducts();
+  };
+
+  const handleBookmark = async (product: Product) => {
+    const alreadyBookmarked = bookmarks.some(p => p.name === product.name);
+    let updated: Product[];
+    if (alreadyBookmarked) {
+      // Remove from bookmarks
+      updated = bookmarks.filter(p => p.name !== product.name);
+      Alert.alert('Removed', 'Product removed from your bookmarks.');
+    } else {
+      // Add to bookmarks
+      updated = [...bookmarks, product];
+      Alert.alert('Bookmarked!', 'Product added to your bookmarks.');
+    }
+    setBookmarks(updated);
+    await AsyncStorage.setItem('bookmarkedProducts', JSON.stringify(updated));
   };
 
   const renderItem = ({ item }: { item: Product }) => {
@@ -74,6 +102,17 @@ export default function HomeProductGridScreen() {
           (navigation as any).navigate('ProductDetails', { product: item });
         }}
       >
+        {/* Bookmark Button */}
+        <TouchableOpacity
+          style={styles.bookmarkBtn}
+          onPress={() => handleBookmark(item)}
+        >
+          <Ionicons
+            name={bookmarks.some(p => p.name === item.name) ? 'heart':'heart-outline'}
+            size={22}
+            color="#1ee925ff"
+          />
+        </TouchableOpacity>
         <Image
           source={{ uri: images[0] || 'https://via.placeholder.com/150' }}
           style={styles.image}
@@ -88,9 +127,11 @@ export default function HomeProductGridScreen() {
     );
   };
 
-  // Filter products by selected category
+  // Filter products by category + search
   const filteredProducts = products.filter(
-    (product) => product.category?.toLowerCase() === selectedCategory
+    (product) =>
+      product.category?.toLowerCase() === selectedCategory &&
+      product.name.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
   if (loading) {
@@ -103,6 +144,22 @@ export default function HomeProductGridScreen() {
 
   return (
     <View style={{ flex: 1 }}>
+      {/* Search Bar */}
+      <View style={styles.searchContainer}>
+        <Ionicons name="search" size={20} color="#888" style={{ marginRight: 8 }} />
+        <TextInput
+          style={styles.searchInput}
+          placeholder="Search products..."
+          value={searchQuery}
+          onChangeText={setSearchQuery}
+        />
+        {searchQuery.length > 0 && (
+          <TouchableOpacity onPress={() => setSearchQuery('')}>
+            <Ionicons name="close-circle" size={20} color="#888" />
+          </TouchableOpacity>
+        )}
+      </View>
+
       {/* Category Selector */}
       <View style={{ padding: 12, backgroundColor: '#fff' }}>
         <Text style={{ fontWeight: 'bold', marginBottom: 4 }}>Select Category</Text>
@@ -117,6 +174,7 @@ export default function HomeProductGridScreen() {
           </View>
         </RadioButton.Group>
       </View>
+
       <FlatList
         data={filteredProducts}
         keyExtractor={(_, idx) => idx.toString()}
@@ -133,6 +191,20 @@ export default function HomeProductGridScreen() {
 const styles = StyleSheet.create({
   list: {
     padding: 12,
+  },
+  searchContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#fff',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderBottomWidth: 1,
+    borderBottomColor: '#eee',
+  },
+  searchInput: {
+    flex: 1,
+    fontSize: 14,
+    paddingVertical: 4,
   },
   card: {
     flex: 1,
@@ -182,5 +254,15 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     color: '#888',
     marginTop: 40,
+  },
+  bookmarkBtn: {
+    position: 'absolute',
+    top: 8,
+    right: 8,
+    zIndex: 2,
+    backgroundColor: '#fff',
+    borderRadius: 16,
+    padding: 2,
+    elevation: 3,
   },
 });

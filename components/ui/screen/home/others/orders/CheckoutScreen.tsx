@@ -1,5 +1,12 @@
-import React, { useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert } from 'react-native';
+import React, { useState, useEffect } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  ScrollView,
+  TouchableOpacity,
+  Alert,
+} from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 
 const paymentMethods = [
@@ -9,19 +16,18 @@ const paymentMethods = [
 ];
 
 const CheckoutScreen = ({ navigation, route }: any) => {
-  // Get selected items and total from route params
-  const { selectedItems = [], total = 0 } = route.params || {};
-
-  // Example delivery address (replace with user data)
-  const deliveryAddress = {
-    name: 'Kasun Perera',
-    street: '123 Galle Road',
-    city: 'Colombo 03',
-    zip: '00300',
-    phone: '077-1234567',
-  };
-
+  const { selectedItems = [] } = route.params || {};
+  const [items, setItems] = useState(selectedItems);
   const [selectedPayment, setSelectedPayment] = useState('cod');
+  const [total, setTotal] = useState(0);
+
+  useEffect(() => {
+    const newTotal = items.reduce(
+      (sum: number, item: any) => sum + item.quantity * item.displayPrice,
+      0
+    );
+    setTotal(newTotal);
+  }, [items]);
 
   const formatLKR = (amount: number) =>
     new Intl.NumberFormat('en-LK', {
@@ -30,24 +36,35 @@ const CheckoutScreen = ({ navigation, route }: any) => {
       minimumFractionDigits: 2,
     }).format(amount);
 
+  const updateQuantity = (index: number, delta: number) => {
+    setItems((prevItems: any[]) => {
+      const updated = [...prevItems];
+      const newQty = updated[index].quantity + delta;
+      if (newQty > 0) {
+        updated[index].quantity = newQty;
+      }
+      return updated;
+    });
+  };
+
   const handlePlaceOrder = () => {
-    Alert.alert(
-      'Order Placed!',
-      `Thank you for your order.\nPayment Method: ${
-        paymentMethods.find((m) => m.id === selectedPayment)?.name
-      }`,
-      [
-        {
-          text: 'OK',
-          onPress: () => navigation.navigate('OrderConfirmation'),
-        },
-      ]
-    );
+    if (selectedPayment === 'cod') {
+      // ✅ Navigate with both items and total
+      navigation.navigate('CashOnDelivery', {
+        items,
+        total,
+      });
+    } else {
+      Alert.alert(
+        'Payment Method Unavailable',
+        'This payment option is coming soon. Please select Cash on Delivery.',
+        [{ text: 'OK' }]
+      );
+    }
   };
 
   return (
     <ScrollView style={styles.container}>
-      {/* Header */}
       <View style={styles.header}>
         <TouchableOpacity onPress={() => navigation.goBack()}>
           <MaterialIcons name="arrow-back" size={24} color="#2E7D32" />
@@ -55,34 +72,29 @@ const CheckoutScreen = ({ navigation, route }: any) => {
         <Text style={styles.headerTitle}>Checkout</Text>
       </View>
 
-      {/* Delivery Address */}
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Delivery Address</Text>
-        <View style={styles.addressCard}>
-          <MaterialIcons name="location-on" size={20} color="#2E7D32" />
-          <View style={styles.addressText}>
-            <Text style={styles.addressName}>{deliveryAddress.name}</Text>
-            <Text>{deliveryAddress.street}</Text>
-            <Text>
-              {deliveryAddress.city}, {deliveryAddress.zip}
-            </Text>
-            <Text>Phone: {deliveryAddress.phone}</Text>
-          </View>
-        </View>
-      </View>
-
       {/* Order Items */}
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>Order Items</Text>
-        {selectedItems.length === 0 ? (
+        {items.length === 0 ? (
           <Text style={{ color: '#888' }}>No items selected.</Text>
         ) : (
-          selectedItems.map((item: any, idx: number) => (
+          items.map((item: any, idx: number) => (
             <View key={idx} style={styles.itemRow}>
-              <Text style={styles.itemName}>
-                {item.name} × {item.quantity}
-              </Text>
-              <Text style={styles.itemPrice}>{formatLKR(item.price * item.quantity)}</Text>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.itemName}>{item.name}</Text>
+                <Text style={styles.itemPrice}>
+                  {formatLKR(item.displayPrice)} × {item.quantity}
+                </Text>
+              </View>
+              <View style={styles.qtySelector}>
+                <TouchableOpacity onPress={() => updateQuantity(idx, -1)}>
+                  <MaterialIcons name="remove-circle" size={24} color="#2E7D32" />
+                </TouchableOpacity>
+                <Text style={styles.qtyText}>{item.quantity}</Text>
+                <TouchableOpacity onPress={() => updateQuantity(idx, 1)}>
+                  <MaterialIcons name="add-circle" size={24} color="#2E7D32" />
+                </TouchableOpacity>
+              </View>
             </View>
           ))
         )}
@@ -96,42 +108,57 @@ const CheckoutScreen = ({ navigation, route }: any) => {
       {/* Payment Methods */}
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>Payment Method</Text>
-        {paymentMethods.map((method) => (
-          <TouchableOpacity
-            key={method.id}
-            style={[
-              styles.paymentMethod,
-              selectedPayment === method.id && styles.selectedPayment,
-            ]}
-            onPress={() => setSelectedPayment(method.id)}
-          >
-            <MaterialIcons
-              name={method.icon as any}
-              size={24}
-              color={selectedPayment === method.id ? '#2E7D32' : '#888'}
-            />
-            <Text
+        {paymentMethods.map((method) => {
+          const isPending = method.id !== 'cod';
+          return (
+            <TouchableOpacity
+              key={method.id}
               style={[
-                styles.paymentText,
-                selectedPayment === method.id && { color: '#2E7D32', fontWeight: 'bold' },
+                styles.paymentMethod,
+                selectedPayment === method.id && !isPending && styles.selectedPayment,
+                isPending && { opacity: 0.5 } // visually fade if pending
               ]}
+              disabled={isPending}
+              onPress={() => !isPending && setSelectedPayment(method.id)}
             >
-              {method.name}
-            </Text>
-            {selectedPayment === method.id && (
-              <MaterialIcons name="check-circle" size={20} color="#2E7D32" />
-            )}
-          </TouchableOpacity>
-        ))}
+              <MaterialIcons
+                name={method.icon as any}
+                size={24}
+                color={
+                  selectedPayment === method.id && !isPending
+                    ? '#2E7D32'
+                    : isPending
+                    ? '#aaa'
+                    : '#888'
+                }
+              />
+              <Text
+                style={[
+                  styles.paymentText,
+                  selectedPayment === method.id && !isPending && {
+                    color: '#2E7D32',
+                    fontWeight: 'bold',
+                  },
+                  isPending && { color: '#aaa' }
+                ]}
+              >
+                {method.name} {isPending && '(Coming Soon)'}
+              </Text>
+              {selectedPayment === method.id && !isPending && (
+                <MaterialIcons name="check-circle" size={20} color="#2E7D32" />
+              )}
+            </TouchableOpacity>
+          );
+        })}
       </View>
 
       {/* Place Order Button */}
       <TouchableOpacity
         style={[
           styles.placeOrderButton,
-          selectedItems.length === 0 && styles.disabledButton,
+          items.length === 0 && styles.disabledButton,
         ]}
-        disabled={selectedItems.length === 0}
+        disabled={items.length === 0}
         onPress={handlePlaceOrder}
       >
         <Text style={styles.placeOrderButtonText}>Place Order</Text>
@@ -170,30 +197,30 @@ const styles = StyleSheet.create({
     color: '#2E7D32',
     marginBottom: 15,
   },
-  addressCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  addressText: {
-    marginLeft: 10,
-  },
-  addressName: {
-    fontWeight: 'bold',
-    fontSize: 16,
-    marginBottom: 5,
-  },
   itemRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    marginBottom: 10,
+    alignItems: 'center',
+    marginBottom: 15,
   },
   itemName: {
     fontSize: 16,
     color: '#555',
+    marginBottom: 4,
   },
   itemPrice: {
-    fontSize: 16,
+    fontSize: 14,
     fontWeight: '600',
+    color: '#777',
+  },
+  qtySelector: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  qtyText: {
+    fontSize: 16,
+    marginHorizontal: 6,
   },
   divider: {
     height: 1,

@@ -1,6 +1,17 @@
 import React from 'react';
 import { View, Text, StyleSheet, ScrollView, Image, TouchableOpacity } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
+import { useNavigation } from '@react-navigation/native';
+import { StackNavigationProp } from '@react-navigation/stack'; // <-- important
+
+type RootStackParamList = {
+  GreenValley: undefined;
+  EcoHarvest: undefined;
+  PureNature: undefined;
+  SunriseAgro: undefined;
+};
+
+type NavigationProp = StackNavigationProp<RootStackParamList>;
 
 const farmers = [
   {
@@ -8,10 +19,11 @@ const farmers = [
     name: 'Green Valley Organic Farm',
     location: 'Kandy, Sri Lanka',
     rating: 4.8,
-    image: 'https://images.unsplash.com/photo-1586771107445-d3ca888129ce?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=80',
+    image: 'https://tse2.mm.bing.net/th/id/OIP.xFSNxCWhVtEmnPvvlLQ0CQHaEK?r=0&rs=1&pid=ImgDetMain&o=7&rm=3',
     certified: true,
     products: ['Vegetables', 'Fruits', 'Herbs'],
-    description: 'A family-run organic farm in the hills of Kandy, supplying fresh produce to the island.'
+    description: 'A family-run organic farm in the hills of Kandy, supplying fresh produce to the island.',
+    screen: 'GreenValley',
   },
   {
     id: 2,
@@ -21,7 +33,8 @@ const farmers = [
     image: 'https://images.unsplash.com/photo-1500595046743-cd271d694d30?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=80',
     certified: true,
     products: ['Tea', 'Vegetables'],
-    description: 'Specializing in premium Ceylon tea and organic vegetables, grown at high altitude.'
+    description: 'Specializing in premium Ceylon tea and organic vegetables, grown at high altitude.',
+    screen: 'EcoHarvest',
   },
   {
     id: 3,
@@ -31,7 +44,8 @@ const farmers = [
     image: 'https://images.unsplash.com/photo-1464226184884-fa280b87c399?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=80',
     certified: true,
     products: ['Spices', 'Coconut Products'],
-    description: 'Producers of organic spices and coconut products, supporting local communities in Galle.'
+    description: 'Producers of organic spices and coconut products, supporting local communities in Galle.',
+    screen: 'PureNature',
   },
   {
     id: 4,
@@ -41,51 +55,18 @@ const farmers = [
     image: 'https://images.unsplash.com/photo-1506744038136-46273834b3fb?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=80',
     certified: false,
     products: ['Rice', 'Pulses'],
-    description: 'Known for sustainable rice and pulse cultivation using traditional methods.'
-  },
-  {
-    id: 5,
-    name: 'Hilltop Organic Estate',
-    location: 'Badulla, Sri Lanka',
-    rating: 4.5,
-    image: 'https://images.unsplash.com/photo-1465101046530-73398c7f28ca?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=80',
-    certified: true,
-    products: ['Tea', 'Herbs'],
-    description: 'A scenic estate producing organic tea and medicinal herbs in the central hills.'
-  },
-  {
-    id: 6,
-    name: 'Coconut Grove Farms',
-    location: 'Puttalam, Sri Lanka',
-    rating: 4.4,
-    image: 'https://images.unsplash.com/photo-1501785888041-af3ef285b470?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=80',
-    certified: false,
-    products: ['Coconut', 'King Coconut'],
-    description: 'Supplying fresh coconuts and king coconuts to local and export markets.'
-  },
-  {
-    id: 7,
-    name: 'Spice Island Organics',
-    location: 'Matale, Sri Lanka',
-    rating: 4.7,
-    image: 'https://images.unsplash.com/photo-1506084868230-bb9d95c24759?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=80',
-    certified: true,
-    products: ['Spices', 'Pepper', 'Cardamom'],
-    description: 'Matale’s finest organic spice producer, famous for pepper and cardamom.'
-  },
-  {
-    id: 8,
-    name: 'Tropical Fruits Farm',
-    location: 'Anuradhapura, Sri Lanka',
-    rating: 4.3,
-    image: 'https://images.unsplash.com/photo-1464983953574-0892a716854b?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=80',
-    certified: false,
-    products: ['Banana', 'Papaya', 'Mango'],
-    description: 'A large fruit farm offering a variety of tropical fruits grown organically.'
+    description: 'Known for sustainable rice and pulse cultivation using traditional methods.',
+    screen: 'SunriseAgro',
   },
 ];
 
-const MeetOurFarmersScreen = ({ navigation }: any) => {
+const MeetOurFarmers = () => {
+  const navigation = useNavigation<NavigationProp>();
+
+  // rest of your component code stays unchanged...
+
+
+
   const renderStars = (rating: number) => {
     const stars = [];
     const fullStars = Math.floor(rating);
@@ -104,13 +85,20 @@ const MeetOurFarmersScreen = ({ navigation }: any) => {
   };
 
   return (
-    <ScrollView style={styles.container}>
+    <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: 30 }}>
       <Text style={styles.title}>Meet Our Farmers</Text>
       <Text style={styles.subtitle}>
         Discover the passionate Sri Lankan farmers who bring you fresh, organic produce.
       </Text>
+
       {farmers.map(farmer => (
-        <View key={farmer.id} style={styles.card}>
+        <TouchableOpacity
+          key={farmer.id}
+          style={styles.card}
+          activeOpacity={0.8}
+ 
+
+        >
           <Image source={{ uri: farmer.image }} style={styles.image} />
           <View style={styles.info}>
             <View style={styles.headerRow}>
@@ -125,10 +113,13 @@ const MeetOurFarmersScreen = ({ navigation }: any) => {
               <Text style={styles.ratingText}>{farmer.rating.toFixed(1)}</Text>
             </View>
             <Text style={styles.products}>Products: {farmer.products.join(', ')}</Text>
-            <Text style={styles.description}>{farmer.description}</Text>
+            <Text style={styles.description} numberOfLines={3} ellipsizeMode="tail">
+              {farmer.description}
+            </Text>
           </View>
-        </View>
+        </TouchableOpacity>
       ))}
+
       <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
         <MaterialIcons name="arrow-back" size={20} color="#2E7D32" />
         <Text style={styles.backText}>Back to Home</Text>
@@ -144,64 +135,71 @@ const styles = StyleSheet.create({
     padding: 15,
   },
   title: {
-    fontSize: 24,
+    fontSize: 26,
     fontWeight: 'bold',
     color: '#2E7D32',
-    marginBottom: 5,
+    marginBottom: 6,
+    textAlign: 'center',
   },
   subtitle: {
     fontSize: 15,
     color: '#555',
-    marginBottom: 15,
+    marginBottom: 20,
+    textAlign: 'center',
   },
   card: {
     backgroundColor: '#fff',
-    borderRadius: 10,
+    borderRadius: 12,
     marginBottom: 18,
     flexDirection: 'row',
-    elevation: 2,
+    elevation: 3,
+    shadowColor: '#000',
+    shadowOpacity: 0.1,
+    shadowRadius: 5,
+    shadowOffset: { width: 0, height: 2 },
     overflow: 'hidden',
   },
   image: {
     width: 110,
     height: 110,
-    borderTopLeftRadius: 10,
-    borderBottomLeftRadius: 10,
+    borderTopLeftRadius: 12,
+    borderBottomLeftRadius: 12,
   },
   info: {
     flex: 1,
-    padding: 12,
+    padding: 14,
     justifyContent: 'center',
   },
   headerRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 2,
+    marginBottom: 4,
   },
   name: {
-    fontSize: 17,
+    fontSize: 18,
     fontWeight: 'bold',
     color: '#333',
+    flexShrink: 1,
   },
   location: {
     fontSize: 13,
     color: '#666',
-    marginBottom: 4,
+    marginBottom: 6,
   },
   ratingRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 4,
+    marginBottom: 6,
   },
   ratingText: {
     fontSize: 13,
     color: '#666',
-    marginLeft: 5,
+    marginLeft: 6,
   },
   products: {
     fontSize: 13,
     color: '#2E7D32',
-    marginBottom: 4,
+    marginBottom: 6,
   },
   description: {
     fontSize: 13,
@@ -216,10 +214,10 @@ const styles = StyleSheet.create({
   },
   backText: {
     color: '#2E7D32',
-    marginLeft: 5,
-    fontSize: 15,
-    fontWeight: '500',
+    marginLeft: 8,
+    fontSize: 16,
+    fontWeight: '600',
   },
 });
 
-export default MeetOurFarmersScreen;
+export default MeetOurFarmers;

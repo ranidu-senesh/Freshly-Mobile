@@ -1,6 +1,12 @@
 import React from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Image, Linking, Dimensions } from 'react-native';
 import { MaterialIcons, FontAwesome, Ionicons } from '@expo/vector-icons';
+type RootStackParamList = {
+  GreenValley: undefined;
+  EcoHarvest: undefined;
+  PureNature: undefined;
+  SunriseAgro: undefined;
+};
 
 const { width } = Dimensions.get('window');
 
@@ -12,9 +18,10 @@ const HomeScreen = ({ navigation }: any) => {
       name: 'Green Valley Organic Farm',
       location: 'Kandy, Sri Lanka',
       rating: 4.8,
-      image: 'https://images.unsplash.com/photo-1586771107445-d3ca888129ce?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=80',
+       image: 'https://tse2.mm.bing.net/th/id/OIP.xFSNxCWhVtEmnPvvlLQ0CQHaEK?r=0&rs=1&pid=ImgDetMain&o=7&rm=3',
       certified: true,
-      products: ['Vegetables', 'Fruits', 'Herbs']
+      products: ['Vegetables', 'Fruits', 'Herbs'],
+      screen: 'GreenValley',
     },
     {
       id: 2,
@@ -23,7 +30,8 @@ const HomeScreen = ({ navigation }: any) => {
       rating: 4.7,
       image: 'https://images.unsplash.com/photo-1500595046743-cd271d694d30?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=80',
       certified: true,
-      products: ['Tea', 'Vegetables']
+      products: ['Tea', 'Vegetables'],
+      screen: 'EcoHarvest',
     },
     {
       id: 3,
@@ -32,7 +40,8 @@ const HomeScreen = ({ navigation }: any) => {
       rating: 4.9,
       image: 'https://images.unsplash.com/photo-1464226184884-fa280b87c399?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=80',
       certified: true,
-      products: ['Spices', 'Coconut Products']
+      products: ['Spices', 'Coconut Products'],
+      screen: 'PureNature',
     },
   ];
 
@@ -40,7 +49,7 @@ const HomeScreen = ({ navigation }: any) => {
   const categories = [
     { id: 1, name: 'Fresh Vegetables', icon: 'leaf', image: 'https://images.unsplash.com/photo-1598170845058-32b9d6a5da37?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=80' },
     { id: 2, name: 'Organic Fruits', icon: 'apple', image: 'https://images.unsplash.com/photo-1568702846914-96b305d2aaeb?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=80' },
-    { id: 4, name: 'Sri Lankan Tea', icon: 'coffee', image: 'https://images.unsplash.com/photo-1515694346937-94d85e41e6f0?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=80' },
+    { id: 4, name: 'Sri Lankan Tea', icon: 'coffee', image: 'https://www.historyofceylontea.com/images/Articles/Arbitrary-wage7.jpg' },
     
   ];
 
@@ -200,7 +209,8 @@ const HomeScreen = ({ navigation }: any) => {
           <TouchableOpacity 
             key={farmer.id} 
             style={styles.farmerCard}
-            onPress={() => navigateToFarmerProfile(farmer.id)}
+            onPress={() => navigation.navigate(farmer.screen as keyof RootStackParamList)}
+
           >
             <Image source={{ uri: farmer.image }} style={styles.farmerImage} />
             <View style={styles.farmerInfo}>
@@ -218,45 +228,20 @@ const HomeScreen = ({ navigation }: any) => {
           </TouchableOpacity>
         ))}
       </ScrollView>
-
-      <View style={styles.sectionHeader}>
-  <Text style={styles.sectionTitle}>Top Deals</Text>
-  <TouchableOpacity onPress={() => navigation.navigate('TopDeals')}>
-    <Text style={styles.seeAll}>See All</Text>
+    {/* Top Deals CTA Section */}
+<View style={styles.topDealsCtaContainer}>
+  <View style={styles.topDealsTextContainer}>
+    <Text style={styles.topDealsHeading}>Discover Exclusive Offers</Text>
+    <Text style={styles.topDealsSubheading}>Limited-time deals on premium products</Text>
+  </View>
+  <TouchableOpacity 
+    style={styles.topDealsButton}
+    onPress={() => navigation.navigate('TopDeals')}
+  >
+    <Text style={styles.topDealsButtonText}>View Top Deals</Text>
+    <MaterialIcons name="arrow-forward" size={20} color="#fff" />
   </TouchableOpacity>
 </View>
-<ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.horizontalScroll}>
-  {topDeals.map((product: any) => (
-    <TouchableOpacity 
-      key={product.id} 
-      style={styles.productCard}
-      onPress={() => navigateToProductDetails(product.id)}
-    >
-      <Image source={{ uri: product.image }} style={styles.productImage} />
-      <View style={styles.productInfo}>
-        <Text style={styles.productName}>{product.name}</Text>
-        <Text style={styles.productFarmer}>By {product.farmer}</Text>
-        <View style={styles.ratingContainer}>
-          {renderStars(product.rating)}
-          <Text style={styles.ratingText}>({product.rating.toFixed(1)})</Text>
-        </View>
-        <Text style={styles.deliveryTime}>
-          <MaterialIcons name="delivery-dining" size={14} color="#666" />
-          {' '}{product.deliveryTime}
-        </Text>
-        <Text style={styles.productPrice}>
-          {product.price}{' '}
-          <Text style={{ color: '#888', textDecorationLine: 'line-through', fontSize: 12 }}>
-            {product.originalPrice}
-          </Text>{' '}
-          <Text style={{ color: '#E53935', fontWeight: 'bold', fontSize: 12 }}>
-            {product.discount}
-          </Text>
-        </Text>
-      </View>
-    </TouchableOpacity>
-  ))}
-</ScrollView>
 
       {/* Bidding Opportunities */}
       <View style={styles.sectionHeader}>
@@ -648,6 +633,44 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: 'bold',
   },
+  topDealsCtaContainer: {
+  flexDirection: 'row',
+  justifyContent: 'space-between',
+  alignItems: 'center',
+  backgroundColor: '#E8F5E9',
+  borderRadius: 12,
+  padding: 16,
+  marginHorizontal: 15,
+  marginVertical: 10,
+  elevation: 2,
+},
+topDealsTextContainer: {
+  flex: 1,
+},
+topDealsHeading: {
+  fontSize: 18,
+  fontWeight: 'bold',
+  color: '#2E7D32',
+  marginBottom: 4,
+},
+topDealsSubheading: {
+  fontSize: 14,
+  color: '#666',
+},
+topDealsButton: {
+  flexDirection: 'row',
+  alignItems: 'center',
+  backgroundColor: '#2E7D32',
+  borderRadius: 8,
+  paddingVertical: 10,
+  paddingHorizontal: 16,
+  marginLeft: 10,
+},
+topDealsButtonText: {
+  color: '#fff',
+  fontWeight: 'bold',
+  marginRight: 8,
+},
 });
 
 export default HomeScreen;

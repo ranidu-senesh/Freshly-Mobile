@@ -5,8 +5,8 @@ import { TextInput, RadioButton } from 'react-native-paper';
 import axios from "axios";
 import getBaseUrl from '@/constants/baseURL';
 import * as ImagePicker from 'expo-image-picker';
-
 const logo = require('@/assets/images/images/logo.png');
+
 
 export default function signupScreen({ navigation }: any) {
   const [email, setEmail] = React.useState('');
@@ -39,7 +39,7 @@ export default function signupScreen({ navigation }: any) {
     try {
       const userRole = selectedRole.toUpperCase().replace(' ', '_');
       const roles = ['ADMIN', userRole];
-
+      //databadse                       
       const response = await axios.post(`${getBaseUrl()}users/create-user`, {
         username: email,
         displayName,
@@ -57,7 +57,7 @@ export default function signupScreen({ navigation }: any) {
         console.log(response.data);
       }
     } catch (e) {
-      console.log(e);
+      console.log("cant registor");
     }
   };
 

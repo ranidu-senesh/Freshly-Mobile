@@ -20,31 +20,22 @@ const manageGridView=({state}:any)=>{
     return(
         <View style={styles.container}>
        
-   <Searchbar
+   {/* <Searchbar
       placeholder="Search Product"
       onChangeText={setSearchQuery}
       value={searchQuery}
-    />
-    <DisplayTypeWidget callback={(state:boolean)=>setIsGridEnabled(state)}/>
+    /> */}
+    {/* <DisplayTypeWidget callback={(state:boolean)=>setIsGridEnabled(state)}/> */}
 
 
-{isGridEnabled?(
+    
     <ScrollView
     showsVerticalScrollIndicator={false}>
 
    <HomeProductGridScreen/>
 
-    </ScrollView>)
+    </ScrollView>
     :
-    <ScrollView
-    showsVerticalScrollIndicator={false}>
-     <ProductListViewWidget navigation={navigation}/>
-      <ProductListViewWidget navigation={navigation}/>
-       <ProductListViewWidget/>
-        <ProductListViewWidget/>
-    
-    </ScrollView>}
-   
   
     
 

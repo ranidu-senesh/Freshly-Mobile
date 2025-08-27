@@ -40,7 +40,7 @@ const handleVerifyOtp = async ()=>{
         }
     }
     catch(e){
- console.log("cant");
+ console.log(e);
     }
 
 }

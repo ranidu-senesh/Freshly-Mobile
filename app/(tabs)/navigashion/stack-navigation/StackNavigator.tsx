@@ -20,6 +20,10 @@ import MeetOurFarmersScreen from '@/components/ui/screen/homescreen/MeetOurFarme
 import TopDealsScreen from '@/components/ui/screen/homescreen/TopDealsScreen';
 import CustomerCare from '@/components/ui/screen/home/others/orders/CustomerCare';
 import UserProfile from '@/components/ui/screen/home/others/UserProfile';
+import GreenValleyScreen from '@/components/ui/screen/home/others/farmerScreens/GreenValley';
+import EcoHarvestScreen from '@/components/ui/screen/home/others/farmerScreens/Eco Harvest';
+import SunriseAgroScreen from '@/components/ui/screen/home/others/farmerScreens/sunriseAgro';
+import CashOnDelivery from '@/components/ui/screen/home/others/orders/CashOnDelevary';
 
 
 
@@ -73,9 +77,7 @@ return(
         options={{title:'payment details'}}
         component={PaymentDetails}/>
 
-<stack.Screen name={'CashOnDelivery'}
-        options={{title:'Cash On Delivery'}}
-        component={CashOnDeliveryScreen}/>
+
 
         <stack.Screen name={'CheckoutScreen'}
         options={{title:'Ckeckout Screen'}}
@@ -114,6 +116,21 @@ return(
         options={{title:'Profile information'}}
         component={UserProfile}/>
 
+            <stack.Screen name={'GreenValley'}
+        options={{title:'Green Valley'}}
+        component={GreenValleyScreen}/>
+
+        <stack.Screen name={'EcoHarvest'}
+        options={{title:'Eco Harvest'}}
+        component={EcoHarvestScreen}/>
+
+        <stack.Screen name={'SunriseAgro'} 
+        options={{title:'sunrise Agro'}}
+        component={SunriseAgroScreen}/>
+
+ <stack.Screen name={'CashOnDelivery'} 
+        options={{title:'Cash On Delivery'}}
+        component={CashOnDelivery}/>
       
      
         

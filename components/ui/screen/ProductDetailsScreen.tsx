@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, Image, TouchableOpacity } from 'react-native';
+import { useState, useEffect } from 'react';
+import { View, Text, StyleSheet, ScrollView, Image, TouchableOpacity, Alert } from 'react-native';
 import { Icon } from 'react-native-paper';
 import { COLORS } from '@/constants/colorpallets';
 import ReviewWidget from './home/widget/ReviewWidget';
@@ -30,9 +30,30 @@ export default function ProductDetailsScreen({ navigation, route }: any) {
   }
 
   const [primaryImage, setPrimaryImage] = useState(images[0] || '');
+  const [role, setRole] = useState<string | null>(null);
+  const [showSellerMsg, setShowSellerMsg] = useState(false);
+  const [showLoginMsg, setShowLoginMsg] = useState(false);
+
+  // Load user role on mount
+  useEffect(() => {
+    const loadRole = async () => {
+      const userStr = await AsyncStorage.getItem('user');
+      if (userStr) {
+        try {
+          const userObj = JSON.parse(userStr);
+          setRole(userObj.primaryRole || null);
+        } catch {}
+      }
+    };
+    loadRole();
+  }, []);
 
   // Add to Cart handler (calls backend, supports feedback)
   const handleAddToCart = async () => {
+    if (role === 'seller') {
+      setShowSellerMsg(true);
+      return;
+    }
     try {
       // Debug: print all AsyncStorage keys/values and userId
       const keys = await AsyncStorage.getAllKeys();
@@ -70,7 +91,16 @@ export default function ProductDetailsScreen({ navigation, route }: any) {
   };
 
   // Buy Now handler
-  const handleBuyNow = () => {
+  const handleBuyNow = async () => {
+    if (role === 'seller') {
+      setShowSellerMsg(true);
+      return;
+    }
+    let userId = await AsyncStorage.getItem('userId');
+    if (!userId) {
+      setShowLoginMsg(true);
+      return;
+    }
     navigation.navigate('CheckoutScreen', {
       selectedItems: [{ ...product, image: primaryImage, quantity: 1 }],
       total: product.displayPrice || product.price || 0,
@@ -79,7 +109,7 @@ export default function ProductDetailsScreen({ navigation, route }: any) {
 
   return (
     <View style={styles.container}>
-      <ScrollView>
+      <ScrollView contentContainerStyle={{ paddingBottom: 30 }}>
         {/* Product Images */}
         <View style={styles.top}>
           <View style={styles.imagebg}>
@@ -110,6 +140,24 @@ export default function ProductDetailsScreen({ navigation, route }: any) {
           <Text style={{ marginTop: 5 }}>Category: {product.category}</Text>
           <Text style={{ marginTop: 5 }}>Qty: {product.qty}</Text>
         </View>
+
+        {/* Seller restriction message */}
+        {role === 'seller' && showSellerMsg && (
+          <View style={styles.sellerMsg}>
+            <Text style={styles.sellerMsgText}>
+              🚫 Sellers cannot buy products. Switch to a buyer account to purchase!
+            </Text>
+          </View>
+        )}
+
+        {/* Login required message */}
+        {showLoginMsg && (
+          <View style={styles.loginMsg}>
+            <Text style={styles.loginMsgText}>
+              🔒 You must be logged in to buy products.
+            </Text>
+          </View>
+        )}
 
         {/* Action Buttons */}
         <View style={{ marginTop: 20, flexDirection: 'row', justifyContent: 'flex-end' }}>
@@ -184,5 +232,35 @@ const styles = StyleSheet.create({
   },
   top: {
     width: '100%',
+  },
+  sellerMsg: {
+    backgroundColor: '#ffe5e5',
+    borderRadius: 10,
+    padding: 12,
+    marginVertical: 10,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#ff6f61',
+  },
+  sellerMsgText: {
+    color: '#d32f2f',
+    fontWeight: 'bold',
+    fontSize: 15,
+    textAlign: 'center',
+  },
+  loginMsg: {
+    backgroundColor: '#e3f2fd',
+    borderRadius: 10,
+    padding: 12,
+    marginVertical: 10,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#1976d2',
+  },
+  loginMsgText: {
+    color: '#1976d2',
+    fontWeight: 'bold',
+    fontSize: 15,
+    textAlign: 'center',
   },
 });
